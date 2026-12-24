@@ -6016,14 +6016,20 @@ static int parse_arg_format(struct tep_print_parse **parse,
 			memcpy(print_format, start, len);
 			print_format[len] = 0;
 
-			if (event->tep->long_size == 8 && ls == 1 &&
-			    sizeof(long) != 8) {
-				char *p;
+			{
+				char *p = NULL;
 
-				/* make %l into %ll */
-				if (ls == 1 && (p = strchr(print_format, 'l')))
+				if (event->tep->long_size == 8 && ls == 1 &&
+				    sizeof(long) != 8) {
+					/* make %l into %ll */
+					p = strchr(print_format, 'l');
+					ls = 2;
+				} else if (ls == 2 && (p = strchr(print_format, 'L'))) {
+					/* make %L into %ll (gpuvis change!) */
+					*p = 'l';
+				}
+				if (p && len < sizeof(print_format) - 1)
 					memmove(p+1, p, strlen(p)+1);
-				ls = 2;
 			}
 			if (ls < -2 || ls > 2) {
 				do_warning_event(event, "bad count (%d)", ls);
